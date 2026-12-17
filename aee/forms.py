@@ -2,7 +2,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django import forms
 from django.utils import timezone
 
-from .models import Acompanhamento, Estudante
+from .models import Acompanhamento, Estudante, PEI
 
 
 class BootstrapFormMixin:
@@ -67,3 +67,59 @@ class AcompanhamentoForm(BootstrapFormMixin, forms.ModelForm):
             )
 
         return data
+
+
+class PEICreateForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = PEI
+        fields = (
+            "estudante",
+            "periodo",
+            "objetivos",
+            "adaptacoes",
+        )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        estudante = cleaned_data.get("estudante")
+        periodo = cleaned_data.get("periodo")
+        if estudante and periodo and PEI.objects.filter(
+            estudante=estudante,
+            periodo=periodo,
+        ).exists():
+            self.add_error(
+                "periodo",
+                "Já existe um PEI para este estudante e período. "
+                "Use a ação de nova versão se o PEI anterior estiver aprovado.",
+            )
+        return cleaned_data
+
+
+class PEIUpdateForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = PEI
+        fields = ("objetivos", "adaptacoes")
+
+
+class PEITransitionForm(BootstrapFormMixin, forms.Form):
+    justificativa = forms.CharField(
+        label="Justificativa",
+        widget=forms.Textarea(attrs={"rows": 4}),
+        required=False,
+    )
+
+    def __init__(self, *args, justificativa_obrigatoria=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["justificativa"].required = justificativa_obrigatoria
+        if justificativa_obrigatoria:
+            self.fields["justificativa"].error_messages["required"] = (
+                "Informe a justificativa para devolver o PEI."
+            )
+
+    def clean_justificativa(self):
+        justificativa = self.cleaned_data["justificativa"].strip()
+        if self.fields["justificativa"].required and not justificativa:
+            raise forms.ValidationError(
+                "Informe a justificativa para devolver o PEI."
+            )
+        return justificativa

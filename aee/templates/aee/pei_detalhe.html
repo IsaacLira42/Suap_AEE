@@ -1,0 +1,82 @@
+{% extends "aee/base.html" %}
+
+{% block title %}PEI de {{ pei.estudante.nome }} | Sistema AEE{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Fluxo de aprovação · versão {{ pei.versao }}</p>
+        <h1 class="page-title mb-1">PEI de {{ pei.estudante.nome }}</h1>
+        <p class="text-secondary mb-0">Período {{ pei.periodo }} · Criado por {{ pei.autor.get_full_name|default:pei.autor.username }}</p>
+    </div>
+    <span class="badge fs-6 text-bg-primary">{{ pei.get_situacao_display }}</span>
+</div>
+
+<section class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h2 class="h5">Objetivos</h2>
+        <p class="text-body-secondary">{{ pei.objetivos|linebreaksbr }}</p>
+        <h2 class="h5 mt-4">Adaptações</h2>
+        <p class="text-body-secondary mb-0">{{ pei.adaptacoes|linebreaksbr }}</p>
+    </div>
+</section>
+
+<section class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h2 class="h5 mb-3">Ações</h2>
+        <div class="d-flex flex-wrap gap-2">
+            {% if is_equipe_aee %}
+                {% if pei.situacao == "RASCUNHO" or pei.situacao == "DEVOLVIDO" %}
+                    <a class="btn btn-outline-primary" href="{% url 'pei_editar' pei.pk %}">Editar rascunho</a>
+                    <form method="post" action="{% url 'pei_transicionar' pei.pk 'EM_ANALISE' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-primary" type="submit">Enviar para análise</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+            {% if pei.situacao == "EM_ANALISE" and is_coordenacao_aee %}
+                <form method="post" action="{% url 'pei_transicionar' pei.pk 'APROVADO' %}">
+                    {% csrf_token %}
+                    <button class="btn btn-success" type="submit">Aprovar</button>
+                </form>
+                <form method="post" action="{% url 'pei_transicionar' pei.pk 'DEVOLVIDO' %}" class="d-flex flex-wrap gap-2">
+                    {% csrf_token %}
+                    <label class="visually-hidden" for="{{ transition_form.justificativa.id_for_label }}">Justificativa da devolução</label>
+                    {{ transition_form.justificativa }}
+                    <button class="btn btn-warning" type="submit">Devolver com justificativa</button>
+                </form>
+            {% endif %}
+            {% if pei.situacao == "APROVADO" and is_equipe_aee %}
+                <form method="post" action="{% url 'pei_nova_versao' pei.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-primary" type="submit">Nova versão</button>
+                </form>
+            {% endif %}
+            <a class="btn btn-outline-secondary" href="{% url 'pei_lista' %}">Voltar aos PEIs</a>
+        </div>
+        {% if transition_form.justificativa.errors %}
+            <div class="alert alert-danger mt-3 mb-0" role="alert">{{ transition_form.justificativa.errors }}</div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h2 class="h5 mb-3">Histórico de revisão</h2>
+        <ol class="list-group list-group-numbered list-group-flush">
+            {% for historico in historicos %}
+                <li class="list-group-item px-0">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <strong>{{ historico.get_situacao_anterior_display|default:"Criado" }} → {{ historico.get_situacao_nova_display }}</strong>
+                        <time datetime="{{ historico.data_hora|date:'c' }}">{{ historico.data_hora|date:"d/m/Y H:i" }}</time>
+                    </div>
+                    <div class="small text-secondary">{{ historico.usuario.get_full_name|default:historico.usuario.username }}</div>
+                    <p class="mb-0 mt-1">{{ historico.justificativa }}</p>
+                </li>
+            {% empty %}
+                <li class="list-group-item px-0 text-secondary">Nenhuma transição registrada.</li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+{% endblock %}

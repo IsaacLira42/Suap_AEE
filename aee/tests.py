@@ -9,8 +9,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import AcompanhamentoForm, EstudanteForm
-from .models import Acompanhamento, Estudante
+from .forms import AcompanhamentoForm, EstudanteForm, PEICreateForm
+from .models import Acompanhamento, Estudante, PEI
 
 
 class EstudanteHUTests(TestCase):
@@ -426,3 +426,217 @@ class EstudanteHUTests(TestCase):
             meus_estudantes,
             reverse("estudante_acompanhamentos", args=[estudante_vinculado.pk]),
         )
+
+
+class PEIAprovacaoHUTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.equipe = user_model.objects.create_user(
+            username="pei_equipe",
+            password="teste-seguro",
+        )
+        cls.coordenador = user_model.objects.create_user(
+            username="pei_coordenador",
+            password="teste-seguro",
+        )
+        cls.outro_usuario = user_model.objects.create_user(
+            username="pei_visitante",
+            password="teste-seguro",
+        )
+        cls.equipe.groups.add(Group.objects.create(name="equipe_aee"))
+        cls.coordenador.groups.add(Group.objects.create(name="coordenacao_aee"))
+        cls.estudante = Estudante.objects.create(
+            matricula="98765432101234",
+            nome="Estudante PEI",
+            data_nascimento=date(2010, 5, 1),
+            curso="Curso de teste",
+            necessidade="Apoio pedagógico",
+        )
+
+    def criar_pei(self, situacao="RASCUNHO", versao="1.0", autor=None):
+        return PEI.objects.create(
+            estudante=self.estudante,
+            periodo="2026.2",
+            objetivos="Objetivos iniciais.",
+            adaptacoes="Adaptações iniciais.",
+            situacao=situacao,
+            versao=versao,
+            autor=autor or self.equipe,
+        )
+
+    def test_criacao_comeca_rascunho_versao_1_e_rejeita_segundo_pei(self):
+        self.client.force_login(self.equipe)
+        dados = {
+            "estudante": self.estudante.pk,
+            "periodo": "2026.2",
+            "objetivos": "Objetivos do plano.",
+            "adaptacoes": "Adaptações necessárias.",
+        }
+        response = self.client.post(reverse("pei_criar"), dados)
+        pei = PEI.objects.get()
+        self.assertRedirects(response, reverse("pei_detalhe", args=[pei.pk]))
+        self.assertEqual(pei.situacao, "RASCUNHO")
+        self.assertEqual(pei.versao, "1.0")
+        self.assertEqual(pei.autor, self.equipe)
+
+        form_duplicado = PEICreateForm(data=dados)
+        self.assertFalse(form_duplicado.is_valid())
+        self.assertIn("periodo", form_duplicado.errors)
+        response = self.client.post(reverse("pei_criar"), dados)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(PEI.objects.count(), 1)
+        self.assertEqual(self.client.get(reverse("pei_lista")).status_code, 200)
+        self.assertEqual(
+            self.client.get(reverse("pei_detalhe", args=[pei.pk])).status_code,
+            200,
+        )
+
+    def test_transicoes_e_historico_registram_usuario_situacoes_e_justificativa(self):
+        pei = self.criar_pei()
+        self.client.force_login(self.equipe)
+        response = self.client.post(
+            reverse("pei_transicionar", args=[pei.pk, "EM_ANALISE"])
+        )
+        self.assertRedirects(response, reverse("pei_detalhe", args=[pei.pk]))
+        pei.refresh_from_db()
+        self.assertEqual(pei.situacao, "EM_ANALISE")
+        historico = pei.historicos.get()
+        self.assertEqual(historico.situacao_anterior, "RASCUNHO")
+        self.assertEqual(historico.situacao_nova, "EM_ANALISE")
+        self.assertEqual(historico.usuario, self.equipe)
+        self.assertTrue(historico.justificativa)
+        self.assertIsNotNone(historico.data_hora)
+
+        self.client.force_login(self.coordenador)
+        response = self.client.post(
+            reverse("pei_transicionar", args=[pei.pk, "APROVADO"])
+        )
+        self.assertRedirects(response, reverse("pei_detalhe", args=[pei.pk]))
+        pei.refresh_from_db()
+        self.assertEqual(pei.situacao, "APROVADO")
+        aprovacao = pei.historicos.order_by("-pk").first()
+        self.assertEqual(aprovacao.situacao_anterior, "EM_ANALISE")
+        self.assertEqual(aprovacao.situacao_nova, "APROVADO")
+        self.assertEqual(aprovacao.usuario, self.coordenador)
+        self.assertEqual(pei.historicos.count(), 2)
+
+    def test_devolucao_exige_justificativa_e_guarda_no_historico(self):
+        pei = self.criar_pei(situacao="EM_ANALISE")
+        self.client.force_login(self.coordenador)
+        url = reverse("pei_transicionar", args=[pei.pk, "DEVOLVIDO"])
+
+        response = self.client.post(url, {"justificativa": "   "})
+        self.assertEqual(response.status_code, 400)
+        pei.refresh_from_db()
+        self.assertEqual(pei.situacao, "EM_ANALISE")
+        self.assertFalse(pei.historicos.exists())
+
+        response = self.client.post(
+            url,
+            {"justificativa": "Completar as adaptações."},
+        )
+        self.assertRedirects(response, reverse("pei_detalhe", args=[pei.pk]))
+        pei.refresh_from_db()
+        self.assertEqual(pei.situacao, "DEVOLVIDO")
+        self.assertEqual(
+            pei.historicos.get().justificativa,
+            "Completar as adaptações.",
+        )
+        self.client.force_login(self.equipe)
+        response = self.client.post(
+            reverse("pei_transicionar", args=[pei.pk, "EM_ANALISE"])
+        )
+        self.assertRedirects(response, reverse("pei_detalhe", args=[pei.pk]))
+        pei.refresh_from_db()
+        self.assertEqual(pei.situacao, "EM_ANALISE")
+        self.assertEqual(pei.historicos.count(), 2)
+
+    def test_transicoes_invalidas_perfis_errados_e_get_nao_alteram_estado(self):
+        pei = self.criar_pei()
+        self.client.force_login(self.equipe)
+        self.assertEqual(
+            self.client.post(
+                reverse("pei_transicionar", args=[pei.pk, "APROVADO"])
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse("pei_transicionar", args=[pei.pk, "EM_ANALISE"])
+            ).status_code,
+            405,
+        )
+        pei.refresh_from_db()
+        self.assertEqual(pei.situacao, "RASCUNHO")
+        self.assertFalse(pei.historicos.exists())
+
+        pei.situacao = "EM_ANALISE"
+        pei.save(update_fields=["situacao"])
+        self.assertEqual(
+            self.client.post(
+                reverse("pei_transicionar", args=[pei.pk, "APROVADO"])
+            ).status_code,
+            403,
+        )
+        self.client.force_login(self.coordenador)
+        self.assertEqual(
+            self.client.post(
+                reverse("pei_transicionar", args=[pei.pk, "EM_ANALISE"])
+            ).status_code,
+            400,
+        )
+        pei.refresh_from_db()
+        self.assertEqual(pei.situacao, "EM_ANALISE")
+        self.assertFalse(pei.historicos.exists())
+
+    def test_aprovado_nao_edita_nova_versao_preserva_anterior(self):
+        aprovado = self.criar_pei(situacao="APROVADO")
+        self.client.force_login(self.equipe)
+        edit_url = reverse("pei_editar", args=[aprovado.pk])
+        self.assertEqual(self.client.get(edit_url).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                edit_url,
+                {"objetivos": "Alteração não permitida", "adaptacoes": "x"},
+            ).status_code,
+            403,
+        )
+
+        new_version_url = reverse("pei_nova_versao", args=[aprovado.pk])
+        self.assertEqual(self.client.get(new_version_url).status_code, 405)
+        response = self.client.post(new_version_url)
+        nova = PEI.objects.get(versao="2.0")
+        self.assertRedirects(response, reverse("pei_detalhe", args=[nova.pk]))
+        aprovado.refresh_from_db()
+        self.assertEqual(aprovado.situacao, "APROVADO")
+        self.assertEqual(aprovado.versao, "1.0")
+        self.assertEqual(nova.situacao, "RASCUNHO")
+        self.assertEqual(nova.objetivos, aprovado.objetivos)
+        self.assertEqual(nova.adaptacoes, aprovado.adaptacoes)
+        self.assertEqual(nova.autor, self.equipe)
+
+    def test_rotas_pei_exigem_grupo_autorizado(self):
+        pei = self.criar_pei()
+        urls = [
+            reverse("pei_lista"),
+            reverse("pei_criar"),
+            reverse("pei_detalhe", args=[pei.pk]),
+            reverse("pei_editar", args=[pei.pk]),
+        ]
+        for url in urls:
+            with self.subTest(url=url, user="anonymous"):
+                self.assertEqual(self.client.get(url).status_code, 403)
+
+        self.client.force_login(self.outro_usuario)
+        for url in urls:
+            with self.subTest(url=url, user="not-in-group"):
+                self.assertEqual(self.client.get(url).status_code, 403)
+
+        self.client.force_login(self.coordenador)
+        self.assertEqual(self.client.get(reverse("pei_lista")).status_code, 200)
+        self.assertEqual(
+            self.client.get(reverse("pei_detalhe", args=[pei.pk])).status_code,
+            200,
+        )
+        self.assertEqual(self.client.get(reverse("pei_criar")).status_code, 403)
