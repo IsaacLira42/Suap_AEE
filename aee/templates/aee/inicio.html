@@ -29,6 +29,7 @@
                     <p class="text-secondary">Localize estudantes, atualize cadastros ou registre uma orientação.</p>
                     <a class="btn btn-outline-primary me-2 mb-2" href="{% url 'estudante_lista' %}">Ver estudantes</a>
                     <a class="btn btn-primary mb-2" href="{% url 'estudante_criar' %}">Cadastrar estudante</a>
+                    <a class="btn btn-outline-primary mb-2" href="{% url 'pei_lista' %}">Gerenciar PEIs</a>
                 </div>
             </section>
         </div>
@@ -42,6 +43,7 @@
                     <h2 class="h4">Visão geral</h2>
                     <p class="text-secondary">Consulte estudantes ativos com acompanhamentos registrados.</p>
                     <a class="btn btn-primary" href="{% url 'painel_equipe' %}">Abrir painel</a>
+                    <a class="btn btn-outline-primary ms-2" href="{% url 'pei_lista' %}">Revisar PEIs</a>
                 </div>
             </section>
         </div>

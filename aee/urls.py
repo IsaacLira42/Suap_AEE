@@ -23,4 +23,18 @@ urlpatterns = [
     path("estudantes/<int:pk>/acompanhamentos/", views.estudante_acompanhamentos, name="estudante_acompanhamentos"),
     path("estudantes/<int:pk>/editar/", views.estudante_editar, name="estudante_editar"),
     path("estudantes/<int:pk>/inativar/", views.estudante_inativar, name="estudante_inativar"),
+    path("peis/", views.pei_lista, name="pei_lista"),
+    path("peis/novo/", views.pei_criar, name="pei_criar"),
+    path("peis/<int:pk>/", views.pei_detalhe, name="pei_detalhe"),
+    path("peis/<int:pk>/editar/", views.pei_editar, name="pei_editar"),
+    path(
+        "peis/<int:pk>/transicionar/<str:situacao_nova>/",
+        views.pei_transicionar,
+        name="pei_transicionar",
+    ),
+    path(
+        "peis/<int:pk>/nova-versao/",
+        views.pei_nova_versao,
+        name="pei_nova_versao",
+    ),
 ]

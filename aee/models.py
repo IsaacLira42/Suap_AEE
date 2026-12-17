@@ -73,6 +73,12 @@ class PEI(models.Model):
     class Meta:
         verbose_name = "PEI"
         verbose_name_plural = "PEIs"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("estudante", "periodo", "versao"),
+                name="pei_estud_period_ver_uniq",
+            )
+        ]
 
     def __str__(self):
         return f"PEI - {self.estudante.nome} ({self.periodo})"
