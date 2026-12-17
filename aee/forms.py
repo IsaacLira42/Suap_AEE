@@ -1,6 +1,7 @@
 from django import forms
+from django.utils import timezone
 
-from .models import Estudante
+from .models import Acompanhamento, Estudante
 
 
 class EstudanteForm(forms.ModelForm):
@@ -16,3 +17,18 @@ class EstudanteForm(forms.ModelForm):
             "data_nascimento": forms.DateInput(attrs={"type": "date"}),
             "docentes": forms.SelectMultiple(),
         }
+
+
+class AcompanhamentoForm(forms.ModelForm):
+    class Meta:
+        model = Acompanhamento
+        fields = ("data", "orientacao_pedagogica", "observacao_sigilosa",)
+        widgets = {"data": forms.DateInput(attrs={"type": "date"})}
+
+    def clean_data(self):
+        data = self.cleaned_data["data"]
+
+        if data > timezone.localdate():
+            raise forms.ValidationError("A data do acompanhamento não pode ser futura.")
+        
+        return data
