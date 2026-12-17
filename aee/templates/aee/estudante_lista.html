@@ -1,83 +1,113 @@
-<!doctype html>
-<html lang="pt-br">
-<head>
-    <meta charset="utf-8">
-    <title>Estudantes | AEE</title>
-</head>
-<body>
-    <main>
-        <h1>Estudantes ativos</h1>
+{% extends "aee/base.html" %}
 
-        {% if messages %}
-            {% for message in messages %}
-                <p>{{ message }}</p>
-            {% endfor %}
-        {% endif %}
+{% block title %}Estudantes | Sistema AEE{% endblock %}
 
-        <p><a href="{% url 'estudante_criar' %}">Cadastrar estudante</a></p>
+{% block content %}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Gestão AEE</p>
+        <h1 class="page-title mb-1">Estudantes</h1>
+        <p class="text-secondary mb-0">Pesquise e acompanhe os cadastros ativos.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'estudante_criar' %}">Cadastrar estudante</a>
+</div>
 
-        <form method="get">
-            <label for="nome">Nome</label>
-            <input id="nome" name="nome" value="{{ request.GET.nome }}">
-
-            <label for="matricula">Matrícula</label>
-            <input id="matricula" name="matricula" value="{{ request.GET.matricula }}">
-
-            <label for="necessidade">Necessidade</label>
-            <select id="necessidade" name="necessidade">
-                <option value="">Todas</option>
-                {% for opcao in necessidades %}
-                    <option value="{{ opcao }}" {% if request.GET.necessidade == opcao %}selected{% endif %}>
-                        {{ opcao }}
-                    </option>
-                {% endfor %}
-            </select>
-
-            <button type="submit">Buscar</button>
+<section class="card border-0 shadow-sm mb-4" aria-labelledby="filtros-titulo">
+    <div class="card-body p-3 p-lg-4">
+        <h2 class="h5 mb-3" id="filtros-titulo">Localizar estudantes</h2>
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="nome">Nome</label>
+                <input class="form-control" id="nome" name="nome" value="{{ request.GET.nome }}">
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label" for="matricula">Matrícula</label>
+                <input class="form-control" id="matricula" name="matricula" value="{{ request.GET.matricula }}">
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label" for="necessidade">Necessidade</label>
+                <select class="form-select" id="necessidade" name="necessidade">
+                    <option value="">Todas</option>
+                    {% for opcao in necessidades %}
+                        <option value="{{ opcao }}" {% if request.GET.necessidade == opcao %}selected{% endif %}>
+                            {{ opcao }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button class="btn btn-primary flex-grow-1" type="submit">Buscar</button>
+                <a class="btn btn-outline-secondary" href="{% url 'estudante_lista' %}" aria-label="Limpar filtros">Limpar</a>
+            </div>
         </form>
+    </div>
+</section>
 
-        <table>
-            <thead>
+<section class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <caption class="visually-hidden">Lista de estudantes ativos</caption>
+            <thead class="table-light">
                 <tr>
-                    <th>Matrícula</th>
-                    <th>Nome</th>
-                    <th>Data de nascimento</th>
-                    <th>Curso</th>
-                    <th>Necessidade</th>
-                    <th>Ações</th>
+                    <th scope="col">Matrícula</th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Nascimento</th>
+                    <th scope="col">Curso</th>
+                    <th scope="col">Necessidade</th>
+                    <th scope="col">Ações</th>
                 </tr>
             </thead>
             <tbody>
                 {% for estudante in page_obj %}
                     <tr>
-                        <td>{{ estudante.matricula }}</td>
-                        <td>{{ estudante.nome }}</td>
-                        <td>{{ estudante.data_nascimento|date:"d/m/Y" }}</td>
+                        <td class="text-nowrap">{{ estudante.matricula }}</td>
+                        <td class="fw-semibold">{{ estudante.nome }}</td>
+                        <td class="text-nowrap">{{ estudante.data_nascimento|date:"d/m/Y" }}</td>
                         <td>{{ estudante.curso }}</td>
                         <td>{{ estudante.necessidade }}</td>
                         <td>
-                            <a href="{% url 'estudante_editar' estudante.pk %}">Editar</a>
-                            <form method="post" action="{% url 'estudante_inativar' estudante.pk %}">
-                                {% csrf_token %}
-                                <button type="submit">Inativar</button>
-                            </form>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'estudante_editar' estudante.pk %}">Editar</a>
+                                <a class="btn btn-sm btn-outline-secondary" href="{% url 'acompanhamento_criar' estudante.pk %}">Registrar acompanhamento</a>
+                                <form method="post" action="{% url 'estudante_inativar' estudante.pk %}">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Inativar</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6">Nenhum estudante encontrado.</td></tr>
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <h2 class="h5">Nenhum estudante encontrado</h2>
+                            <p class="text-secondary mb-0">Altere os filtros ou cadastre um estudante.</p>
+                        </td>
+                    </tr>
                 {% endfor %}
             </tbody>
         </table>
+    </div>
+</section>
 
-        <nav aria-label="Paginação">
-            {% if page_obj.has_previous %}
-                <a href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a>
-            {% endif %}
-            <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
-            {% if page_obj.has_next %}
-                <a href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Próxima</a>
-            {% endif %}
-        </nav>
-    </main>
-</body>
-</html>
+<nav class="mt-4" aria-label="Paginação dos estudantes">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a>
+            </li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+        {% endif %}
+        <li class="page-item disabled">
+            <span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Próxima</a>
+            </li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">Próxima</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endblock %}

@@ -1,30 +1,26 @@
-<!doctype html>
-<html lang="pt-br">
-<head>
-    <meta charset="utf-8">
-    <title>{{ titulo }} | AEE</title>
-</head>
-<body>
-    <main>
-        <h1>{{ titulo }}</h1>
+{% extends "aee/base.html" %}
 
-        {% if messages %}
-            {% for message in messages %}
-            
-                <p>{{ message }}</p>
-                
-            {% endfor %}
-        {% endif %}
+{% block title %}{{ titulo }} | Sistema AEE{% endblock %}
 
-        <form method="post">
-            {% csrf_token %}
-
-            {{ form.as_p }}
-
-            <button type="submit">Salvar</button>
-        </form>
-
-        <p><a href="{% url 'estudante_lista' %}">Voltar à lista</a></p>
-    </main>
-</body>
-</html>
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-9 col-xl-8">
+        <div class="mb-4">
+            <p class="eyebrow mb-1">Gestão AEE</p>
+            <h1 class="page-title">{{ titulo }}</h1>
+        </div>
+        <section class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-lg-5">
+                <form method="post">
+                    {% csrf_token %}
+                    {% include "aee/_form_fields.html" %}
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button class="btn btn-primary" type="submit">Salvar estudante</button>
+                        <a class="btn btn-outline-secondary" href="{% url 'estudante_lista' %}">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

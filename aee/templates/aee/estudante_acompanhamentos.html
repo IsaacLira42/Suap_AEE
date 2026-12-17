@@ -1,0 +1,41 @@
+{% extends "aee/base.html" %}
+
+{% block title %}Orientações de {{ estudante.nome }} | Sistema AEE{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Área do docente</p>
+        <h1 class="page-title mb-1">Orientações pedagógicas</h1>
+        <p class="text-secondary mb-0">{{ estudante.nome }} · {{ estudante.curso }}</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{% url 'meus_estudantes' %}">Voltar aos meus estudantes</a>
+</div>
+
+<div class="alert alert-info" role="note">
+    Esta página apresenta orientações pedagógicas dos acompanhamentos. Informações sigilosas não são exibidas.
+</div>
+
+<section aria-label="Acompanhamentos em ordem do mais recente">
+    <ol class="list-unstyled d-grid gap-3">
+        {% for acompanhamento in acompanhamentos %}
+            <li>
+                <article class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <p class="eyebrow mb-2">{{ acompanhamento.data|date:"d/m/Y" }}</p>
+                        <h2 class="h5">Orientação pedagógica</h2>
+                        <p class="mb-0">{{ acompanhamento.orientacao_pedagogica|linebreaksbr }}</p>
+                    </div>
+                </article>
+            </li>
+        {% empty %}
+            <li class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5">
+                    <h2 class="h5">Nenhum acompanhamento registrado</h2>
+                    <p class="text-secondary mb-0">Quando houver uma orientação, ela aparecerá aqui.</p>
+                </div>
+            </li>
+        {% endfor %}
+    </ol>
+</section>
+{% endblock %}

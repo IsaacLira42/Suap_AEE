@@ -1,14 +1,15 @@
 from functools import wraps
 
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Count, Max
 from django.core.paginator import Paginator
+from django.db.models import Count, Max
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import EstudanteForm
-from .models import Estudante
+from .forms import AcompanhamentoForm, EstudanteForm
+from .models import Acompanhamento, Estudante
 
 
 def groups_required(*group_names):
@@ -25,6 +26,37 @@ def groups_required(*group_names):
 
 
 equipe_aee_required = groups_required("equipe_aee")
+
+
+def inicio(request):
+    if not request.user.is_authenticated:
+        return redirect("login")
+
+    grupos = set(request.user.groups.values_list("name", flat=True))
+    return render(
+        request,
+        "aee/inicio.html",
+        {
+            "is_equipe_aee": "equipe_aee" in grupos,
+            "is_coordenacao_aee": "coordenacao_aee" in grupos,
+            "is_docente": Estudante.objects.filter(
+                docentes=request.user
+            ).exists(),
+        },
+    )
+
+
+@login_required
+def meus_estudantes(request):
+    estudantes = (
+        Estudante.objects.filter(docentes=request.user)
+        .order_by("-ativo", "nome", "pk")
+    )
+    return render(
+        request,
+        "aee/meus_estudantes.html",
+        {"estudantes": estudantes},
+    )
 
 
 @groups_required("equipe_aee", "coordenacao_aee")
@@ -100,3 +132,41 @@ def estudante_inativar(request, pk):
     estudante.save(update_fields=["ativo"])
     messages.success(request, "Estudante inativado com sucesso.")
     return redirect("estudante_lista")
+
+
+@equipe_aee_required
+def acompanhamento_criar(request, estudante_pk):
+    estudante = get_object_or_404(Estudante, pk=estudante_pk)
+    form = AcompanhamentoForm(
+        request.POST if request.method == "POST" else None
+    )
+    if request.method == "POST" and form.is_valid():
+        acompanhamento = form.save(commit=False)
+        acompanhamento.estudante = estudante
+        acompanhamento.autor = request.user
+        acompanhamento.save()
+        messages.success(request, "Acompanhamento registrado com sucesso.")
+        return redirect("estudante_lista")
+    return render(
+        request,
+        "aee/acompanhamento_form.html",
+        {"form": form, "estudante": estudante},
+    )
+
+
+def estudante_acompanhamentos(request, pk):
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden("Acesso permitido somente a docentes vinculados.")
+
+    estudante = get_object_or_404(Estudante.objects.filter(docentes=request.user), pk=pk)
+    
+    acompanhamentos = (
+        Acompanhamento.objects.filter(estudante=estudante)
+        .only("data", "orientacao_pedagogica")
+        .order_by("-data", "-pk")
+    )
+    return render(request, "aee/estudante_acompanhamentos.html",{
+            "estudante": estudante,
+            "acompanhamentos": acompanhamentos,
+        },
+    )

@@ -1,41 +1,46 @@
-<!doctype html>
-<html lang="pt-br">
-<head>
-    <meta charset="utf-8">
-    <title>Painel da equipe AEE</title>
-</head>
-<body>
-    <main>
-        <h1>Painel da equipe AEE</h1>
-        <p>Estudantes ativos com pelo menos um acompanhamento registrado.</p>
+{% extends "aee/base.html" %}
 
-        <table>
-            <caption>Estudantes que possuem acompanhamento</caption>
-            <thead>
+{% block title %}Painel da equipe | Sistema AEE{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <p class="eyebrow mb-1">Visão geral</p>
+    <h1 class="page-title mb-1">Painel da equipe AEE</h1>
+    <p class="text-secondary mb-0">Estudantes ativos com pelo menos um acompanhamento registrado.</p>
+</div>
+
+<section class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <caption class="visually-hidden">Estudantes ativos com acompanhamentos</caption>
+            <thead class="table-light">
                 <tr>
                     <th scope="col">Matrícula</th>
                     <th scope="col">Nome</th>
                     <th scope="col">Curso</th>
                     <th scope="col">Acompanhamentos</th>
-                    <th scope="col">Acompanhamento mais recente</th>
+                    <th scope="col">Mais recente</th>
                 </tr>
             </thead>
             <tbody>
                 {% for estudante in estudantes %}
                     <tr>
-                        <td>{{ estudante.matricula }}</td>
-                        <td>{{ estudante.nome }}</td>
+                        <td class="text-nowrap">{{ estudante.matricula }}</td>
+                        <td class="fw-semibold">{{ estudante.nome }}</td>
                         <td>{{ estudante.curso }}</td>
-                        <td>{{ estudante.total_acompanhamentos }}</td>
-                        <td>{{ estudante.ultimo_acompanhamento|date:"d/m/Y" }}</td>
+                        <td><span class="badge rounded-pill text-bg-primary">{{ estudante.total_acompanhamentos }}</span></td>
+                        <td class="text-nowrap">{{ estudante.ultimo_acompanhamento|date:"d/m/Y" }}</td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="5">Nenhum estudante ativo com acompanhamento.</td>
+                        <td colspan="5" class="text-center py-5">
+                            <h2 class="h5">Nenhum estudante requer atenção no momento</h2>
+                            <p class="text-secondary mb-0">Estudantes ativos com acompanhamentos aparecerão aqui.</p>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
-    </main>
-</body>
-</html>
+    </div>
+</section>
+{% endblock %}
