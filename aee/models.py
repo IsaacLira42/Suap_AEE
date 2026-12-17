@@ -1,11 +1,36 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from django.contrib.auth.models import User
+from django.utils import timezone
+
+
+def validate_data_nascimento(value):
+    if value > timezone.localdate():
+        raise ValidationError(
+            "A data de nascimento não pode ser futura.",
+            code="future",
+        )
 
 
 class Estudante(models.Model):
-    matricula = models.CharField(max_length=20, unique=True, verbose_name="Matrícula")
+    matricula = models.CharField(
+        max_length=20,
+        unique=True,
+        validators=[
+            RegexValidator(
+                regex=r"\A[0-9]{14}\Z",
+                message="A matrícula deve conter exatamente 14 dígitos numéricos.",
+                code="invalid_matricula",
+            )
+        ],
+        verbose_name="Matrícula",
+    )
     nome = models.CharField(max_length=150, verbose_name="Nome")
-    data_nascimento = models.DateField(verbose_name="Data de Nascimento")
+    data_nascimento = models.DateField(
+        validators=[validate_data_nascimento],
+        verbose_name="Data de Nascimento",
+    )
     curso = models.CharField(max_length=100, verbose_name="Curso")
     necessidade = models.TextField(verbose_name="Necessidade (lista de opções)")
     ativo = models.BooleanField(default=True, verbose_name="Ativo")
@@ -14,9 +39,19 @@ class Estudante(models.Model):
     class Meta:
         verbose_name = "Estudante"
         verbose_name_plural = "Estudantes"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(matricula__regex=r"\A[0-9]{14}\Z"),
+                name="estud_matricula_14_digits",
+            )
+        ]
 
     def __str__(self):
         return f"{self.matricula} - {self.nome}"
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
 
 class PEI(models.Model):
