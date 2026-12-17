@@ -1,6 +1,7 @@
 from functools import wraps
 
 from django.contrib import messages
+from django.db.models import Count, Max
 from django.core.paginator import Paginator
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
@@ -10,16 +11,32 @@ from .forms import EstudanteForm
 from .models import Estudante
 
 
-def equipe_aee_required(view_func):
-    @wraps(view_func)
-    def wrapper(request, *args, **kwargs):
-        user = request.user
-        if not user.is_authenticated or not user.groups.filter(name="equipe_aee").exists():
-            return HttpResponseForbidden("Acesso permitido somente à equipe AEE.")
-        
-        return view_func(request, *args, **kwargs)
-    return wrapper
+def groups_required(*group_names):
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            user = request.user
+            if not user.is_authenticated or not user.groups.filter(name__in=group_names).exists():
+                return HttpResponseForbidden("Acesso permitido somente a grupos autorizados.")
+            return view_func(request, *args, **kwargs)
 
+        return wrapper
+    return decorator
+
+
+equipe_aee_required = groups_required("equipe_aee")
+
+
+@groups_required("equipe_aee", "coordenacao_aee")
+def painel_equipe(request):
+    estudantes = (
+        Estudante.objects.filter(ativo=True, acompanhamentos__isnull=False)
+        .annotate(
+            total_acompanhamentos=Count("acompanhamentos"),
+            ultimo_acompanhamento=Max("acompanhamentos__data"),
+        ).order_by("nome", "pk")
+    )
+    return render(request,"aee/painel_equipe.html", {"estudantes": estudantes})
 
 @equipe_aee_required
 def estudante_lista(request):
