@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <title>Acompanhamentos de {{ estudante.nome }} | AEE</title>
+</head>
+<body>
+    <main>
+        <h1>Acompanhamentos de {{ estudante.nome }}</h1>
+
+        <ol>
+            {% for acompanhamento in acompanhamentos %}
+                <li>
+                    <article>
+                        <h2>Acompanhamento de {{ acompanhamento.data|date:"d/m/Y" }}</h2>
+                        <p>{{ acompanhamento.orientacao_pedagogica }}</p>
+                    </article>
+                </li>
+            {% empty %}
+                <li>Nenhum acompanhamento registrado.</li>
+            {% endfor %}
+        </ol>
+    </main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <title>Registrar acompanhamento | AEE</title>
+</head>
+<body>
+    <main>
+        <h1>Registrar acompanhamento</h1>
+        <p>Estudante: {{ estudante.nome }}</p>
+
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Registrar</button>
+        </form>
+
+        <p><a href="{% url 'estudante_lista' %}">Voltar à lista</a></p>
+    </main>
+</body>
+</html>

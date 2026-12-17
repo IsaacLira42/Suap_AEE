@@ -57,6 +57,7 @@
                         <td>{{ estudante.necessidade }}</td>
                         <td>
                             <a href="{% url 'estudante_editar' estudante.pk %}">Editar</a>
+                            <a href="{% url 'acompanhamento_criar' estudante.pk %}">Registrar acompanhamento</a>
                             <form method="post" action="{% url 'estudante_inativar' estudante.pk %}">
                                 {% csrf_token %}
                                 <button type="submit">Inativar</button>
