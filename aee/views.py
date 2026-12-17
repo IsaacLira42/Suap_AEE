@@ -1,3 +1,85 @@
-from django.shortcuts import render
+from functools import wraps
 
-# Create your views here.
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.http import HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from .forms import EstudanteForm
+from .models import Estudante
+
+
+def equipe_aee_required(view_func):
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        user = request.user
+        if not user.is_authenticated or not user.groups.filter(name="equipe_aee").exists():
+            return HttpResponseForbidden("Acesso permitido somente à equipe AEE.")
+        
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
+@equipe_aee_required
+def estudante_lista(request):
+    estudantes = Estudante.objects.filter(ativo=True)
+    nome = request.GET.get("nome", "").strip()
+    matricula = request.GET.get("matricula", "").strip()
+    necessidade = request.GET.get("necessidade", "").strip()
+
+    if nome:
+        estudantes = estudantes.filter(nome__icontains=nome)
+    if matricula:
+        estudantes = estudantes.filter(matricula__icontains=matricula)
+    if necessidade:
+        estudantes = estudantes.filter(necessidade=necessidade)
+
+    necessidades = (Estudante.objects.filter(ativo=True).values_list("necessidade", flat=True).distinct().order_by("necessidade"))
+    paginator = Paginator(estudantes.order_by("nome", "pk"), 10)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+
+    return render(request, "aee/estudante_lista.html", {
+            "page_obj": page_obj,
+            "necessidades": necessidades,
+            "query_string": query_params.urlencode(),
+        },
+    )
+
+
+@equipe_aee_required
+def estudante_criar(request):
+    form = EstudanteForm(request.POST if request.method == "POST" else None)
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Estudante cadastrado com sucesso.")
+
+        return redirect("estudante_lista")
+    return render(request,"aee/estudante_form.html", {"form": form, "titulo": "Cadastrar estudante"})
+
+
+@equipe_aee_required
+def estudante_editar(request, pk):
+    estudante = get_object_or_404(Estudante, pk=pk)
+
+    form = EstudanteForm(request.POST if request.method == "POST" else None, instance=estudante)
+    
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Estudante atualizado com sucesso.")
+        return redirect("estudante_lista")
+    
+    return render(request, "aee/estudante_form.html", {"form": form, "titulo": "Editar estudante"},)
+
+
+@equipe_aee_required
+@require_POST
+def estudante_inativar(request, pk):
+    estudante = get_object_or_404(Estudante, pk=pk)
+    estudante.ativo = False
+    estudante.save(update_fields=["ativo"])
+    messages.success(request, "Estudante inativado com sucesso.")
+    return redirect("estudante_lista")
