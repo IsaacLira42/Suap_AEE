@@ -1,0 +1,71 @@
+{% extends "aee/base.html" %}
+
+{% block title %}Início | Sistema AEE{% endblock %}
+
+{% block content %}
+<section class="hero-panel p-4 p-lg-5 mb-4">
+    <p class="eyebrow text-white-50 mb-2">Área de trabalho</p>
+    <h1 class="display-6 fw-semibold text-white mb-2">Olá, {{ user.get_full_name|default:user.username }}</h1>
+    <p class="lead text-white-50 mb-0">Acesse as informações e tarefas disponíveis para o seu perfil.</p>
+</section>
+
+<div class="row g-4">
+    {% if is_equipe_aee %}
+        <div class="col-12 col-md-6">
+            <section class="card dashboard-card h-100">
+                <div class="card-body p-4">
+                    <span class="badge rounded-pill text-bg-primary mb-3">Equipe AEE</span>
+                    <h2 class="h4">Acompanhe as prioridades</h2>
+                    <p class="text-secondary">Veja estudantes ativos que já possuem acompanhamentos registrados.</p>
+                    <a class="btn btn-primary" href="{% url 'painel_equipe' %}">Abrir painel</a>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-md-6">
+            <section class="card dashboard-card h-100">
+                <div class="card-body p-4">
+                    <span class="badge rounded-pill text-bg-info mb-3">Gestão de estudantes</span>
+                    <h2 class="h4">Cadastros e acompanhamentos</h2>
+                    <p class="text-secondary">Localize estudantes, atualize cadastros ou registre uma orientação.</p>
+                    <a class="btn btn-outline-primary me-2 mb-2" href="{% url 'estudante_lista' %}">Ver estudantes</a>
+                    <a class="btn btn-primary mb-2" href="{% url 'estudante_criar' %}">Cadastrar estudante</a>
+                </div>
+            </section>
+        </div>
+    {% endif %}
+
+    {% if is_coordenacao_aee and not is_equipe_aee %}
+        <div class="col-12 col-md-6">
+            <section class="card dashboard-card h-100">
+                <div class="card-body p-4">
+                    <span class="badge rounded-pill text-bg-primary mb-3">Coordenação AEE</span>
+                    <h2 class="h4">Visão geral</h2>
+                    <p class="text-secondary">Consulte estudantes ativos com acompanhamentos registrados.</p>
+                    <a class="btn btn-primary" href="{% url 'painel_equipe' %}">Abrir painel</a>
+                </div>
+            </section>
+        </div>
+    {% endif %}
+
+    {% if is_docente %}
+        <div class="col-12 col-md-6">
+            <section class="card dashboard-card h-100">
+                <div class="card-body p-4">
+                    <span class="badge rounded-pill text-bg-success mb-3">Docente</span>
+                    <h2 class="h4">Meus estudantes</h2>
+                    <p class="text-secondary">Consulte orientações pedagógicas dos estudantes vinculados a você.</p>
+                    <a class="btn btn-primary" href="{% url 'meus_estudantes' %}">Ver meus estudantes</a>
+                </div>
+            </section>
+        </div>
+    {% endif %}
+
+    {% if not is_equipe_aee and not is_coordenacao_aee and not is_docente %}
+        <div class="col-12">
+            <div class="alert alert-info mb-0" role="status">
+                Sua conta ainda não está vinculada a um perfil ou estudante. Procure a equipe responsável pelo acesso.
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

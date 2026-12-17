@@ -1,0 +1,59 @@
+{% extends "aee/base.html" %}
+
+{% block title %}Meus estudantes | Sistema AEE{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+        <p class="eyebrow mb-1">Área do docente</p>
+        <h1 class="page-title mb-1">Meus estudantes</h1>
+        <p class="text-secondary mb-0">Estudantes vinculados à sua conta.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{% url 'home' %}">Voltar ao início</a>
+</div>
+
+<section class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <caption class="visually-hidden">Estudantes vinculados ao docente</caption>
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Matrícula</th>
+                    <th scope="col">Curso</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col"><span class="visually-hidden">Ação</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for estudante in estudantes %}
+                    <tr>
+                        <td class="fw-semibold">{{ estudante.nome }}</td>
+                        <td>{{ estudante.matricula }}</td>
+                        <td>{{ estudante.curso }}</td>
+                        <td>
+                            {% if estudante.ativo %}
+                                <span class="badge text-bg-success">Ativo</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Inativo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'estudante_acompanhamentos' estudante.pk %}">
+                                Ver orientações
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5">
+                            <h2 class="h5">Nenhum estudante vinculado</h2>
+                            <p class="text-secondary mb-0">Quando um estudante for vinculado à sua conta, ele aparecerá aqui.</p>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

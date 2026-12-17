@@ -1,21 +1,30 @@
-<!doctype html>
-<html lang="pt-br">
-<head>
-    <meta charset="utf-8">
-    <title>Registrar acompanhamento | AEE</title>
-</head>
-<body>
-    <main>
-        <h1>Registrar acompanhamento</h1>
-        <p>Estudante: {{ estudante.nome }}</p>
+{% extends "aee/base.html" %}
 
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit">Registrar</button>
-        </form>
+{% block title %}Registrar acompanhamento | Sistema AEE{% endblock %}
 
-        <p><a href="{% url 'estudante_lista' %}">Voltar à lista</a></p>
-    </main>
-</body>
-</html>
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-9 col-xl-8">
+        <div class="mb-4">
+            <p class="eyebrow mb-1">Acompanhamento pedagógico</p>
+            <h1 class="page-title">Registrar acompanhamento</h1>
+            <p class="text-secondary mb-0">Estudante: <strong>{{ estudante.nome }}</strong></p>
+        </div>
+        <section class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-lg-5">
+                <div class="alert alert-info" role="note">
+                    A orientação pedagógica poderá ser consultada pelos docentes vinculados. A observação sigilosa ficará restrita à equipe.
+                </div>
+                <form method="post">
+                    {% csrf_token %}
+                    {% include "aee/_form_fields.html" %}
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button class="btn btn-primary" type="submit">Registrar acompanhamento</button>
+                        <a class="btn btn-outline-secondary" href="{% url 'estudante_lista' %}">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

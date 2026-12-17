@@ -1,0 +1,63 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>{% block title %}Sistema AEE{% endblock %}</title>
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer"
+    >
+    <link rel="stylesheet" href="{% static 'aee/css/app.css' %}">
+</head>
+<body>
+    <a class="visually-hidden-focusable skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <header>
+        <nav class="navbar navbar-dark navbar-aee shadow-sm">
+            <div class="container d-flex flex-wrap gap-2">
+                <a class="navbar-brand d-flex align-items-center gap-2 m-0" href="{% url 'home' %}">
+                    <span class="brand-mark" aria-hidden="true">A</span>
+                    <span>Atendimento Educacional Especializado</span>
+                </a>
+                <div class="d-flex align-items-center gap-3 ms-auto">
+                    {% if user.is_authenticated %}
+                        <a class="nav-link text-white" href="{% url 'home' %}">Início</a>
+                        <span class="small text-white-50 d-none d-md-inline">
+                            {{ user.get_full_name|default:user.username }}
+                        </span>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button class="btn btn-outline-light btn-sm" type="submit">Sair</button>
+                        </form>
+                    {% else %}
+                        <a class="btn btn-outline-light btn-sm" href="{% url 'login' %}">Entrar</a>
+                    {% endif %}
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container py-4 py-lg-5">
+        <main id="conteudo" tabindex="-1">
+            {% if messages %}
+                <div class="mb-4" aria-live="polite">
+                    {% for message in messages %}
+                        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %} mb-2" role="status">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+        <footer class="border-top mt-5 pt-3 text-secondary small">
+            Sistema AEE · Atendimento Educacional Especializado
+        </footer>
+    </div>
+</body>
+</html>
