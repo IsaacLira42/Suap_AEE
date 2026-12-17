@@ -1,0 +1,10 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("estudantes/", views.estudante_lista, name="estudante_lista"),
+    path("estudantes/novo/", views.estudante_criar, name="estudante_criar"),
+    path("estudantes/<int:pk>/editar/", views.estudante_editar, name="estudante_editar"),
+    path("estudantes/<int:pk>/inativar/", views.estudante_inativar, name="estudante_inativar"),
+]
