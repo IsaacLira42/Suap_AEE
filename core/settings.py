@@ -25,7 +25,11 @@ SECRET_KEY = "django-insecure-2z8fi7szf0jlrbzu=&$qdos3q0+j7gnq4!##fr1n)(6i8c=o%p
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "suap-aee-k6ms.onrender.com",
+    "localhost",
+    "127.0.0.1",
+]
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
