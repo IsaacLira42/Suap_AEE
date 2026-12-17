@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <title>{{ titulo }} | AEE</title>
+</head>
+<body>
+    <main>
+        <h1>{{ titulo }}</h1>
+
+        {% if messages %}
+            {% for message in messages %}
+            
+                <p>{{ message }}</p>
+                
+            {% endfor %}
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <button type="submit">Salvar</button>
+        </form>
+
+        <p><a href="{% url 'estudante_lista' %}">Voltar à lista</a></p>
+    </main>
+</body>
+</html>
