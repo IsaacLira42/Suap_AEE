@@ -10,9 +10,19 @@ O sistema publicado está em:
 
 **[https://suap-aee-k6ms.onrender.com](https://suap-aee-k6ms.onrender.com)**
 
-Faça login com uma conta criada pela administração do sistema. O repositório não
-define uma conta ou senha pública para a demonstração. Não insira dados reais ou
-informações sigilosas de estudantes nesse ambiente.
+Contas públicas de demonstração (use a mesma senha para todas):
+
+| Perfil | Usuário | Senha |
+| --- | --- | --- |
+| Administração / Django Admin | `admin_demo` | `AeeDemo2026!` |
+| Equipe AEE | `equipe_demo` | `AeeDemo2026!` |
+| Coordenação AEE | `coordenacao_demo` | `AeeDemo2026!` |
+| Docente | `docente_demo` | `AeeDemo2026!` |
+
+Essas credenciais são intencionalmente públicas e exclusivas para avaliação,
+com dados fictícios. O comando `popular_dados` precisa ser executado no banco
+usado pelo serviço para que as contas existam. Não use essas credenciais nem
+esse banco em produção e não insira informações reais de estudantes.
 
 ## O que é possível fazer
 
@@ -36,7 +46,7 @@ informações sigilosas de estudantes nesse ambiente.
 ```bash
 git clone https://github.com/IsaacLira42/Suap_AEE.git
 cd Suap_AEE
-python -m venv .venv
+python3 -m venv .venv
 ```
 
 Ative o ambiente virtual:
@@ -58,45 +68,35 @@ python manage.py migrate
 python manage.py popular_dados
 ```
 
-O comando `popular_dados` é idempotente: garante o grupo `equipe_aee` e cria
-um estudante de demonstração se ele ainda não existir. Ele **não cria contas de
-usuário**.
+O comando `popular_dados` é idempotente e prepara dados fictícios para
+desenvolvimento: 10 estudantes, 20 acompanhamentos, 10 PEIs em diferentes
+situações e os grupos `equipe_aee` e `coordenacao_aee`. Também cria as contas
+`admin_demo`, `equipe_demo`, `coordenacao_demo` e `docente_demo`, vinculando o
+docente a cinco estudantes. Todas usam a senha pública `AeeDemo2026!`; o
+comando redefine essas senhas em cada execução. `admin_demo` é superusuário.
+
+Esse seed e essas credenciais são somente para demonstração e teste técnico.
+Não execute o comando em um banco com dados reais ou de produção.
 
 ### 3. Criar uma conta administrativa e iniciar
 
 ```bash
-python manage.py createsuperuser
 python manage.py runserver
 ```
 
 Abra <http://127.0.0.1:8000/>. A administração do Django fica em
-<http://127.0.0.1:8000/admin/>.
+<http://127.0.0.1:8000/admin/>; entre com `admin_demo` e `AeeDemo2026!`.
 
 ## Criar usuários locais de exemplo
 
-Não há usuários ou senhas de demonstração pré-criados. Para evitar credenciais
-fixas no código, crie as contas localmente:
+O comando `popular_dados` cria os quatro usuários de demonstração listados
+acima. Entre em `/admin/` com `admin_demo`. Os modelos **Estudante**,
+**Acompanhamento**, **PEI** e **Histórico PEI** usam o Admin padrão do Django:
+podem ser criados, editados e excluídos. Para preservar o fluxo de revisão e o
+histórico dos PEIs, prefira fazer essas operações pelas telas da aplicação.
 
-1. Entre em `/admin/` com a conta criada por `createsuperuser`.
-2. Em **Groups**, crie os grupos `equipe_aee` e `coordenacao_aee`. O primeiro já
-   é criado por `popular_dados`; confirme que existe.
-3. Em **Users**, crie contas com nomes ilustrativos como:
-
-   | Nome de usuário sugerido | Perfil a configurar |
-   | --- | --- |
-   | `equipe_demo` | Adicionar ao grupo `equipe_aee` |
-   | `coordenacao_demo` | Adicionar ao grupo `coordenacao_aee` |
-   | `docente_demo` | Não precisa pertencer aos grupos AEE |
-
-4. Defina uma senha local para cada conta. Não use essas contas ou senhas em
-   produção.
-5. Para testar o perfil docente, entre como `equipe_demo`, edite um estudante e
-   selecione `docente_demo` no campo **Docentes**. O docente verá somente os
-   estudantes vinculados a ele.
-
-Ser superusuário não adiciona automaticamente a conta aos grupos AEE. Para
-testar as telas da equipe ou da coordenação, associe a conta ao grupo
-correspondente.
+Para testar cada perfil da aplicação, entre com `equipe_demo`,
+`coordenacao_demo` ou `docente_demo`, usando a senha `AeeDemo2026!`.
 
 ## Caminhos principais
 
@@ -132,13 +132,9 @@ Uma configuração típica do serviço web é:
   ```bash
   pip install -r requirements.txt && python manage.py collectstatic --no-input
   ```
-- **Pre-Deploy Command**, quando disponível
+- **Start Command** (para a demonstração de avaliação)
   ```bash
-  python manage.py migrate
-  ```
-- **Start Command**
-  ```bash
-  gunicorn core.wsgi:application --bind 0.0.0.0:$PORT
+  python manage.py migrate && python manage.py popular_dados && gunicorn core.wsgi:application --bind 0.0.0.0:$PORT
   ```
 
 Antes de usar o serviço com dados de produção, revise as configurações em
